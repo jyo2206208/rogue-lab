@@ -135,4 +135,8 @@ expedition.href='./expedition.html'
 expedition.textContent='⚔ 无尽远征 · 继续冒险 →'
 expedition.style.cssText='display:block;text-align:center;padding:14px;background:#433557;color:#ffe588'
 document.body.prepend(expedition)
+const demon=expedition.cloneNode(false)
+demon.href='./demon/'
+demon.textContent='魔王陛下，勇者来了！ · 守卫王座 →'
+document.body.prepend(demon)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;render()}).catch(()=>{})
