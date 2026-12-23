@@ -14,12 +14,13 @@ const hands=[[1,3,7,0],[4,5,8,2],[9,6,10,11]]
 const X=[108,292]
 let intent,hero,acted,focus,plan,castAfter,fuseSlot
 function intentAt(n){
- const i=(n-1)%6,bonus=2*Math.floor((n-1)/6)
+ const order=run.visit==='boss'?[[0,1,2,3,4,5],[0,4,1,3,5,2],[0,2,3,1,5,4],[0,4,2,1,3,5]][run.ch]:run.visit==='elite'?[0,2,1,3,4,5]:[0,1,5,3,4,2]
+ const i=order[(n-1)%6],bonus=2*Math.floor((n-1)/6)+foePower()
  return [
-  {type:'single',slot:1,power:16+bonus},
+  {type:'single',slot:run.ch%2?0:1,power:16+bonus},
   {type:'all',power:10+bonus},
   {type:'buff'},
-  {type:'single',slot:0,power:19+bonus},
+  {type:'single',slot:run.ch%2?1:0,power:19+bonus},
   {type:'debuff'},
   {type:'idle'}
  ][i]
@@ -28,27 +29,28 @@ function unit(kind,slot,life,max){
  return {kind,slot,x:X[slot],y:356,life,max,shield:0,jump:-1,hit:-2,plus:0,thorns:0,double:0,armor:0,curse:0,riposte:0}
 }
 function snapshot(){return {party:team.map(u=>({...u})),enemy:{...hero},health:hp}}
-function mult(e,n){return Math.floor(n*(e.open?1.5:1))}
+function mult(e,n){return Math.floor(n*(e.open?1.5+run.up[8]*.25:1))}
 function activeDamage(u,e){
  const base=u.kind===1?12+((e.weak||e.open||e.seal||e.poison)?8:0):u.kind===2?18:0
- return mult(e,(base+u.plus)*(u.double?2:1))
+ return mult(e,(base+u.strength+u.plus)*(1+u.double))
 }
 function applyEffect(state,id,slot){
  const e=state.enemy,u=state.party.find(x=>x.slot===slot)
+ const bonus=run.up[id]||0
  switch(id){
-  case 0:case 2:state.health-=mult(e,id===0?16:24);break
-  case 1:u.shield+=12;break
-  case 3:u.plus=8;break
-  case 4:u.thorns=10;break
-  case 5:u.life=Math.min(u.max,u.life+12);break
-  case 6:u.double=1;break
+  case 0:case 2:state.health-=mult(e,(id===0?16:24)*2**bonus+perk('flame')*7);break
+  case 1:u.shield+=12+bonus*8;break
+  case 3:u.plus=8+6*bonus;break
+  case 4:u.thorns=10+8*bonus;break
+  case 5:u.life=Math.min(u.max,u.life+12+bonus*8);break
+  case 6:u.double=1+bonus;break
   case 7:e.weak=2;break
   case 8:e.open=2;break
-  case 9:e.boost=0;e.seal=2;break
+  case 9:e.boost=0;e.seal=2+bonus;break
   case 10:e.poison=2;break
-  case 11:u.armor=5;break
+  case 11:u.armor=5+3*bonus;break
   case 12:
-   if(!u.kind){u.shield+=10;u.riposte=(8+u.plus)*(u.double?2:1)}
+   if(!u.kind){u.shield+=10;u.riposte=(8+u.strength+u.plus)*(1+u.double)}
    else{
     state.health-=activeDamage(u,e)
     if(u.kind===2)u.shield+=6
@@ -59,7 +61,7 @@ function applyEffect(state,id,slot){
 }
 function attacks(){return intent.type==='single'||intent.type==='all'}
 function locked(slot){return intent.type==='all'||(intent.type==='single'&&intent.slot===slot)}
-function powerOf(e){return Math.max(0,(intent.power||0)+(e.boost?8:0)-(e.weak?7:0))}
+function powerOf(e){return Math.max(0,(intent.power||0)+(e.boost?8:0)-(e.weak?7+run.up[7]*4:0))}
 function caption(e){
  const n=powerOf(e)
  switch(intent.type){
@@ -77,17 +79,17 @@ function resolve(state){
   const targeted=state.health>0&&locked(u.slot)
   const raw=targeted?Math.max(0,powerOf(e)+(u.curse?5:0)-u.armor-(u.kind===0?4:0)):0
   const damage=Math.max(0,raw-u.shield),remaining=Math.max(0,u.life-damage)
-  if(targeted&&remaining)counter+=mult(e,u.thorns+u.riposte+(u.kind===2?12:0))
+  if(targeted&&remaining)counter+=mult(e,u.thorns+u.riposte+5*perk("scale")+(u.kind===2?12:0))
   return {targeted,damage,remaining,slot:u.slot}
  })
- const poison=e.poison&&hits.some(h=>h.remaining)?mult(e,12):0
+ const poison=e.poison&&hits.some(h=>h.remaining)?mult(e,12+run.up[10]*8):0
  return {hits,counter,poison,after:Math.max(0,state.health-counter-poison)}
 }
 function enemyStatus(e){
  return [e.boost&&'攻↑'+e.boost,e.weak&&'弱'+e.weak,e.open&&'破'+e.open,e.seal&&'封'+e.seal,e.poison&&'毒'+e.poison].filter(Boolean).join(' ')
 }
 function ownStatus(u){
- return [u.plus&&'攻+8',u.double&&'×2',(u.thorns+u.riposte)&&'刺'+(u.thorns+u.riposte),u.armor&&'甲5',u.curse&&'易伤'+u.curse].filter(Boolean).join(' ')
+ return [u.plus&&'攻+'+u.plus,u.double&&'×'+(u.double+1),(u.thorns+u.riposte)&&'刺'+(u.thorns+u.riposte),u.armor&&'甲'+u.armor,u.curse&&'易伤'+u.curse].filter(Boolean).join(' ')
 }
 function swap(){
  if(team.length!==2)return
@@ -105,7 +107,7 @@ function startEnemy(){
  sound(160,52,.3)
 }
 const notes=['魔刃 · 造成 16 伤害','寒盾 · 本轮护盾 +12','狱火 · 造成 24 伤害','狂热 · 主动威力 +8，持续本战','荆棘 · 挨打后反伤 10，持续本战','再生 · 恢复 12 生命','战意 · 主动威力翻倍，持续本战','衰弱 · 勇者攻击 −7，持续两轮','破绽 · 勇者受伤 ×1.5，持续两轮','封魔 · 清攻击强化，禁强化两轮','蚀骨 · 轮末毒伤 12，持续两轮','坚甲 · 减伤 5，持续本战']
-function cardHint(id){return notes[id]}
+function cardHint(id){return cardLine(id)}
 function detail(u){focus=u;chosen=-1;phase('detail')}
 function drawDetail(){
  rect(0,-pad,400,720+2*pad,'#080516b0')
@@ -114,14 +116,14 @@ function drawDetail(){
  rect(28,y,344,720-y*2,'#e0ae59');rect(30,y+2,340,716-y*2,'#22152eef')
  if(deck){
   txt('魔典 · 每轮四张，三轮循环',200,132,18)
-  notes.forEach((n,i)=>txt(n,200,169+i*33,14,spells[i][1]?ice:cream))
+  notes.forEach((n,i)=>txt(cardLine(i),200,169+i*33,14,spells[i][1]?ice:cream))
   txt('同名增益不叠加 · 减益刷新持续时间',200,576,14)
  }else if(focus==='boss'){
   txt(caption(hero),200,216,20)
-  const rows=['单体锁阵位，空位落空。全体攻击无法躲开。','祈祷强化攻击，圣印令魔物额外受伤。','圣印 · 受击 +5　数字代表剩余轮数',enemyStatus(hero)||'无','攻↑ 加攻 8　弱 减攻 7　破 受伤 ×1.5','封 禁强化　毒 轮末受伤 12','下轮 · '+['全体横扫','强化','左位斩击','全体圣印','发呆','右位斩击'][((turn-1)%6)]]
+  const rows=['单体锁阵位，空位落空。全体攻击无法躲开。','祈祷强化攻击，圣印令魔物额外受伤。','圣印 · 受击 +5　数字代表剩余轮数',enemyStatus(hero)||'无','攻↑ 加攻 8　弱 减攻　破 受伤提高','封 禁强化　毒 轮末受伤','下轮 · '+nextIntentName()]
   rows.forEach((v,i)=>txt(v,200,260+i*36,14,i===3?ice:cream))
  }else{
-  const u=focus,r=roster[u.kind],bonus=(8+u.plus)*(u.double?2:1)
+  const u=focus,r=roster[u.kind],bonus=(8+u.strength+u.plus)*(1+u.double)
   txt(r[0]+' · '+(u.slot?'右位':'左位'),200,210,21)
   txt('主动 · '+r[1],200,246,16,ice)
   txt(!u.kind?'自身 +10 盾，本轮反伤 '+bonus:(u.kind===2?'自身 +6 盾，':'')+'对勇者造成 '+activeDamage(u,hero)+' 伤害',200,272,15)
@@ -130,11 +132,8 @@ function drawDetail(){
   txt(ownStatus(u)||'无额外状态',200,354,14)
   rect(56,377,288,49,acted?'#54465d':'#285482')
   txt(acted?'本轮已指挥':'发动 '+r[1]+' · 全队每轮一次',200,401,16)
-  if(team.length===2){
-   rect(56,445,288,46,'#722d54')
-   txt('融合冥龙 · 保留'+(u.slot?'右':'左')+'位',200,468,16)
-   txt('合并生命与护盾，同名强化取较高值',200,511,13)
-  }
+  txt('Lv.'+(levelOf(u.kind)+1)+'  ·  '+fieldName(u.kind),200,462,15,ice)
+  txt('战外技能在地图上使用',200,491,14)
  }
  txt('轻触空白收起',200,720-y-19+(deck?0:48),13)
 }
@@ -144,7 +143,10 @@ function detailTap(p){
  if(typeof u==='string'||p.x<56||p.x>344)return
  if(p.y>=377&&p.y<=426&&!acted){
   acted=true;use(12,u)
- }else if(team.length===2&&p.y>=445&&p.y<=491){
-  fuseSlot=u.slot;phase('fusion');sound(180,1110,.81,.07,'triangle')
  }
+}
+
+function nextIntentName(){
+ const a=intentAt(turn+1)
+ return a.type==='single'?(a.slot?'右':'左')+'位斩击':({all:'全体横扫',buff:'强化',debuff:'全体圣印',idle:'发呆'})[a.type]
 }

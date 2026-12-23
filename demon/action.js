@@ -41,7 +41,7 @@ function petSprite(u,x,y,scale=1){
  const age=time-u.jump,pain=time-u.hit
  if(age<.48)y-=32*sin(Math.PI*age/.48)
  const frame=[0,1,2,1][Math.floor(time*6)%4]
- const index=u.kind===0?(pain<.3||age<.08?2:locked(u.slot)&&u.life+u.shield<=powerOf(hero)?1:0):u.kind*3+frame
+ const index=u.kind===0?(pain<.3||age<.08?2:intent&&locked(u.slot)&&u.life+u.shield<=powerOf(hero)?1:0):u.kind*3+frame
  const w=[128,145,164][u.kind]*scale
  c.save()
  if(pain<.13)glow('#ff5633')
@@ -66,9 +66,6 @@ function drawTeam(state,forecast){
    const sign=u.slot?-1:1
    const r=92*(1-clamp(a/.8)**3)
    x=mix(200,X[fuseSlot],clamp(a/.8)**3)-sign*r*cos(a*7);y=356-sign*r*.64*sin(a*7)-sin(a*3.92)*42
-   if(u.mergeStart){
-    x=mix(u.mergeStart.x,x,ease(a/.22));y=mix(u.mergeStart.y,y,ease(a/.22))
-   }
    scale=1-.42*clamp(a/.8)
   }else if(merge){scale=.4+.6*ease((a-.8)/.3)+.12*sin(Math.PI*clamp((a-.8)/.5))}
   else if(grab?.u===u&&grab.drag){x=grab.x;y=grab.y-15;scale=1.09}
@@ -90,13 +87,14 @@ function drawTeam(state,forecast){
 }
 function scene(){
  world()
+ if(mode==="fusion"){drawTeam();txt("冥龙觉醒",200,208,26,gold);return}
  const dest=intentTarget(),state=snapshot()
  if(dest&&energy)applyEffect(state,chosen,dest.slot)
  const forecast=resolve(state)
  if(mode!=='charge')drawBoss()
  drawTeam(state,forecast)
  if(mode==='charge')drawBoss()
- txt('圣剑勇者',200,13-pad*.84,14,'#ffdf96')
+ txt(foeName(),200,13-pad*.84,14,'#ffdf96')
  meter(200,25-pad*.84,206,hp,maxHP,hp-state.health)
  if(hp&&team.length&&!['win','loss'].includes(mode)){
   txt('第 '+turn+' 轮  ·  '+caption(state.enemy),200,55-pad*.78,16,attacks()?'#ffcfab':ice)
@@ -138,7 +136,7 @@ function scene(){
  if(['win','loss'].includes(mode)){
   rect(0,-pad,400,720+2*pad,'#15162575')
   txt(mode==='win'?'勇者败退！':'魔王城陷落',200,296,38)
-  txt('第 '+turn+' 轮　·　轻触再玩',200,350,20)
+  txt(winText(),200,350,18)
  }
 }
 function spellArt(){
@@ -203,7 +201,7 @@ function tick(dt){
    for(const k of ['armor','double','plus','curse','thorns'])d[k]=Math.max(a[k],b[k])
    team=[d];shake=7;blink=.16;burst(d.x,345,gold,78,256);chord([440,554,659,880])
   }
-  if(elapsed>1.35){say('冥龙觉醒 · 挨打后反击 12',2);phase('idle')}
+  if(elapsed>1.35)endRitual()
  }else if(mode==='charge'||mode==='ritual'){
   if(!hitDone&&elapsed>=.71){
    hitDone=true
@@ -226,6 +224,7 @@ function tick(dt){
 }
 function frame(now){
  const dt=Math.min(.045,(now-last)/1000);last=now;time+=dt
+ if(mode==="map"||mode==="walking"){mapFrame(dt);requestAnimationFrame(frame);return}
  tick(dt)
  if(mode==='spell'&&!hitDone)burst(mix(source.x,skill.u==='boss'?220:skill.u.x,elapsed/.4),mix(source.y,skill.u==='boss'?168:356,elapsed/.4)-48*sin(elapsed/.4*Math.PI),skill.id===2?fire:blue,2,36)
  shake=Math.max(0,shake-dt*37);blink=Math.max(0,blink-dt)

@@ -6,6 +6,23 @@
 body{margin:0;display:grid;grid-template:100% / 100%;place-items:center;background:radial-gradient(ellipse,#50234b,#110d1f);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 canvas{width:min(100vw,55.55dvh);max-height:100%;touch-action:none;box-shadow:0 0 54px #081c29;cursor:pointer;display:block}
 #load{position:absolute;color:#ffe7aa;font:bold 18px system-ui;pointer-events:none}
+dialog{width:min(90vw,380px);max-height:82dvh;padding:16px 15px;border:2px solid #ffc677;box-shadow:inset 0 0 0 4px #5e3241,0 0 0 4px #150921;color:#ffe8b9;background:linear-gradient(#361f40,#1a132d);font:15px/1.55 system-ui;overscroll-behavior:contain}
+dialog::backdrop{background:#10041caa}
+dialog h2{text-align:center;font-size:19px;margin:4px 0 10px;color:#ffde8e}
+dialog p{margin:10px 0}
+dialog button{color:#fff2d3;background:linear-gradient(#553354,#301e3f);border:1px solid #a07571;box-shadow:0 2px #100c1c;display:block;width:100%;min-height:48px;padding:9px 8px;margin:8px 0;font:bold 16px system-ui;touch-action:manipulation;cursor:pointer}
+dialog button:disabled{opacity:.48}
+dialog button:active{transform:translateY(1px)}
+dialog button.gold{color:#381829;background:linear-gradient(#ffea99,#eb9b4b);border:2px solid #ffcc69}
+dialog small{display:block;font-weight:400;color:#d5c6ed;font-size:13px}
+dialog .gold small{color:#573137}
+dialog .spread{display:grid;gap:4px;grid-template-columns:1fr 1fr}
+dialog .spread button{margin:2px 0;font-size:14px}
+dialog img{width:100%;height:27dvh;object-fit:contain}
+dialog .views{display:flex;gap:4px}
+dialog .views button{padding:3px;flex:1;font-size:14px}
+dialog .rune{display:inline-block;width:32px;height:32px;vertical-align:middle;background-size:600%;margin-right:5px;image-rendering:pixelated}
+dialog .quiet{text-align:center;color:#d4c5df;font-size:13px}
 </style>
 <body><div id="load">魔王城加载中…</div><canvas width="800" height="1440" aria-label="魔王守城。拖动魔刃或狱火攻击勇者，护盾保护魔物。拖动魔物交换阵位，点魔物查看技能与融合。"></canvas>
-<script src="castle.js"></script><script src="rules.js"></script><script src="action.js"></script><script src="input.js"></script></body></html>
+<script src="castle.js"></script><script src="rules.js"></script><script src="action.js"></script><dialog></dialog><script src="route.js"></script><script src="input.js"></script></body></html>

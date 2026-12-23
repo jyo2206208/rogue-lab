@@ -20,9 +20,12 @@ cv.onpointerdown=e=>{
  if(!e.isPrimary||grab)return
  const p=point(e)
  unlock()
- if(p.y<59-pad*.65&&p.x>333){reset();chord([523,784]);return}
+ if(mode==='map')return mapTap(p)
+ if(mode==='walking'||mode==='fusion')return
+ if(mode==='win'||mode==='loss')return battleExit(mode==='win')
+ if(p.y<59-pad*.65&&p.x>333){if(mode==='idle')battleMenu();return}
  if(p.y<59-pad*.65&&p.x<67){muted=!muted;sound(600,880);return}
- if(mode==='win'||mode==='loss'){reset();return}
+
  if(mode==='detail')return detailTap(p)
  if(mode!=='idle')return
  const u=ally(p)
@@ -79,5 +82,5 @@ cv.onpointercancel=cancel
 cv.onlostpointercapture=()=>{if(grab)cancel()}
 window.addEventListener('blur',cancel)
 Promise.all([field,boss,pets,cards,runes].map(i=>i.decode())).then(()=>{
- document.querySelector('#load').remove();reset();requestAnimationFrame(frame)
+ document.querySelector('#load').remove();resume();requestAnimationFrame(frame)
 }).catch(()=>{document.querySelector('#load').textContent='素材未载入，请打开单文件版'})

@@ -7,7 +7,7 @@ const ease=t=>1-(1-clamp(t))**3
 const tiny=matchMedia('(prefers-reduced-motion: reduce)').matches
 const rnd=(a,b)=>a+Math.random()*(b-a)
 let time=0,last=0,fx=[],shake=0,blink=0,mode,elapsed,skill,grab,chosen,hand,team,hp,energy,turn,muted=false,ac,heroTap=-1,hitDone,toast,source,returning
-const maxHP=280
+let maxHP=280
 const brown='#47221c',cream='#fff6cf',ice='#8afcff'
 let handBefore=[],pad=0
 function resize(){
@@ -19,13 +19,20 @@ function resize(){
 window.addEventListener('resize',resize)
 resize()
 function reset(){
- team=[unit(0,0,38,38),unit(1,1,15,20)]
- hero={weak:0,open:0,poison:0,seal:0,boost:0};focus=null;plan=null
+ maxHP=foeHP()
+ team=run.fused?[unit(2,run.side,58,58)]:[unit(0,0,38,38),unit(1,1,15,20)]
+ for(const u of team){
+  const level=levelOf(u.kind)
+  u.max+=level*4+6*perk('well');u.life=u.max
+  u.plus=0;u.strength=level*3+3*perk('fang')
+  u.shield=6*perk('wall')+(run.help||0)
+ }
+ hero={weak:0,open:perk('curse')?2:0,poison:0,seal:0,boost:0};focus=null;plan=null
  hp=maxHP;turn=1;fx=[];shake=0;blink=0;say('魔王陛下，勇者闯入了王座厅！',2.6);heroTap=-1
  deal()
 }
 function deal(){
- chosen=-1;grab=null;intent=intentAt(turn);acted=false;hand=hands[(turn-1)%hands.length].slice();toast=null;energy=2;returning=null;phase('deal')
+ chosen=-1;grab=null;intent=intentAt(turn);acted=false;hand=hands[(turn-1)%hands.length].slice();toast=null;energy=2+Number(turn===1&&perk("spring")>0);returning=null;phase('deal')
 }
 function phase(name){mode=name;elapsed=0;hitDone=false}
 function say(text,life=1.3){toast={text,until:time+life}}
@@ -162,8 +169,8 @@ function card(id,x,y,a,k,lit){
   c.drawImage(runes,tile%6*runes.width/6,Math.floor(tile/6)*runes.height/6,runes.width/6,runes.height/6,-34,-45,68,68)
  }
  rect(-44,27,88,44,'#210d23eb')
- txt(name,0,37,18,friendly?ice:'#ffb68c')
- txt(desc,0,58,14)
+ txt(name+(run.up[id]?"+"+run.up[id]:""),0,37,18,friendly?ice:'#ffb68c')
+ txt(cardValue(id),0,58,13)
  c.restore()
 }
 function handDraw(){
@@ -177,7 +184,7 @@ function handDraw(){
  rect(-11,10,22,2,'#ffc144')
  poly([[0,-4],[4,1],[0,6],[-4,1]],'#cc143e')
  c.restore()
- for(let j=0;j<2;j++)gem(179+42*j,660+sin(time*3+j)*2,j<energy)
+ for(let j=0;j<(turn===1&&perk("spring")?3:2);j++)gem((turn===1&&perk("spring")?158:179)+42*j,660+sin(time*3+j)*2,j<energy)
  c.restore()
  let top=null
  for(const id of hand){
@@ -201,7 +208,7 @@ function handDraw(){
   else card(id,x,y,a,k,false)
  }
  if(top)card(...top)
- txt('↻',365,29-pad*.84,32)
+ txt('☰',365,29-pad*.84,24)
  txt(muted?'×':'♫',32,30-pad*.84,25)
  if(mode==='idle'){
   c.save();c.translate(330,659+pad*.79);oval(0,3,36,29,brown);oval(0,0,34,27,'#ffce65');oval(0,0,30,23,'#b35822')
