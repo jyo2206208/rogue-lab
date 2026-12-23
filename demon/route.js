@@ -73,11 +73,12 @@ function plate(x,y,w,h,hot=false){
  rect(x-w/2+1.5,y-h/2+1.5,w-3,h-3,hot?'#49203aee':'#180f24eb')
 }
 function enter(){
+ if(run.visit==='ruin')return ruin()
  if(run.visit==='market')return shop()
  if(['event','altar','vault'].includes(run.visit))return eventRoom()
  reset()
 }
-function bounty(type){if(run.view===1)return type==="boss"?5:2;return type==='boss'?12:type==='elite'?11:6}
+function bounty(type){if(run.view===1)return type==='fight'?0:type==='boss'?5:2;return type==='boss'?12:type==='elite'?11:6}
 
 function fieldName(k){return ['陪练','龙血淬体','吞噬'][k]}
 function camp(){
@@ -98,7 +99,7 @@ function available(k){return !perk(k)||!['spring','curse'].includes(k)}
 function grant(k){run.relics[k]=perk(k)+1}
 function prize(k,action,price=0){
  const [name,desc,tile]=relics[k]
- return button(icon(tile)+name+(price?' · '+price+' 金':''),action,desc,run.coins<price)
+ return button(icon(tile)+name+(price?' · '+price+' 金':''),action,k==="mint"&&run.view===1?"每晚额外获得 2 金":desc,run.coins<price)
 }
 function services(price){
  return primary('强化一张法术'+(price?' · 5 金起':''),'upgrades()')+(run.fused?'':button('融合冥龙'+(price?' · 9 金':''),'ritual()','魔胶怪 + 赤焰幼龙',run.coins<price))
@@ -165,19 +166,21 @@ function battleExit(win){
  if(run.choice)return
  if(run.view===1&&run.visit==='elite')run.raid=1
  run.wins++;run.help=0;run.ambush=false;run.coins+=bounty(run.visit)
+ if(run.view===1&&run.visit==='fight'){run.choice=['wild'];persist();return fieldLoot()}
  const pool=Object.keys(relics).filter(k=>available(k)&&(k!=='mint'||run.ch<3))
  run.choice=[]
  while(run.choice.length<3)run.choice.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
  persist();lootRoom()
 }
 function lootRoom(){
+ if(run.choice?.[0]==='wild')return fieldLoot()
  popup('获胜 · +'+bounty(run.visit)+' 金','<p>选择一件遗物，持续至本局结束。</p>'+run.choice.map(k=>prize(k,"claim('"+k+"')")).join(''))
 }
 function claim(k){
  if(!run.choice?.includes(k))return
  grant(k);run.choice=null;chord([330,550,880])
  if(run.visit==='boss'){
-  if(run.ch===3){run.done=true;run.visit=null;persist();ending();return}
+  if(run.ch===3){run.done=true;run.visit=null;mapHome();ending();return}
   run.ch++;rollRooms()
  }
  leave();say('获得 '+relics[k][0],2)

@@ -3,83 +3,80 @@ const waveTitle=['边境巡逻队','教堂救援队','炎术讨伐队','圣王�
 const jobs=['盾卫','游侠','祭司','炎术师','圣王']
 const aides=['魔胶怪','赤焰龙','冥龙','霜灵','矿卫','血蝠']
 const powers=['凝胶壁','吐息','深渊吐息','冰封','铁幕','汲血']
-const traits=['受击减免 4。主动加盾并反击。','对有减益的目标额外造成 8 点伤害。','挨打反击 12。吐息时获得 6 盾。','冰封目标本轮无法行动。每轮获得 4 盾。','全队获得护盾。每次采矿额外获得 4 金。','攻击回复自身生命。结束一天获得 2 金。']
-function capacity(){return [1,2,2,3][run.ch]}
+const traits=['受击减免 4，可替身换位。主动加盾并反击。','对有减益的目标额外造成 8 点伤害。','挨打反击 12。吐息时获得 6 盾。','冰封目标本轮无法行动。每轮获得 4 盾。','全队获得护盾。可援护换位。每晚多收 2 金。','攻击回复自身生命。结束一天获得 2 金。']
 function initKeep(){
  run.hires??=[];run.built??=0
  while(run.levels.length<6)run.levels.push(0)
- run.day=4*run.ch+1;run.ap=capacity();run.raid=0;run.altarUsed=false
+ run.day=4*run.ch+1;run.charms??=[];newMorning();run.raid=0;run.altarUsed=false
 }
 function army(){return [...(run.fused?[2]:[0,1]),...run.hires]}
-function yieldGold(){return 10+4*run.built+(run.hires.includes(4)?4:0)}
-function sunsetGold(){return run.built+(run.hires.includes(5)?2:0)}
 function deadline(){return 4*(run.ch+1)}
 function keepFrame(){
  const top=26-pad
  plate(45,top,79,34);txt('主菜单',45,top,14)
- txt('第 '+run.day+' 天　行动 '+run.ap+'/'+capacity(),193,top,16)
+ txt('第 '+run.day+' 天　夜收 +'+sunsetGold(),193,top,16)
  txt(run.coins+' 金',350,top,17,'#ffdf71')
  plate(200,96-pad,338,65,true)
  txt('第 '+(run.ch+1)+' 波 · '+waveTitle[run.ch]+' · '+(run.day===deadline()?'今夜':'第 '+deadline()+' 天夜里'),200,83-pad,16)
  txt(waves[run.ch].map(k=>jobs[k]).join('  ') +(run.raid?'  已削弱':'  ›'),200,109-pad,14,ice)
- const labels=['采矿 +'+yieldGold()+' 金','扩建矿场','黑市','招募 '+army().length+'/4',run.raid?'伏击完成':'伏击','炼金祭坛']
+ const labels=['矿场 Lv.'+run.built,'秘宝 '+run.charms.length+'/3','黑市','招募 '+army().length+'/4',run.explored?'今日已探索':'出城探索 ✦','炼金祭坛']
  for(let i=0;i<6;i++){
  const {x,y}=locationAt(i)
  const on=canAct(i)
  c.save();if(!on)c.globalAlpha=.72
  plate(x,y,139,62,on)
- const n=[11,22,10,13,0,7][i]
+ const n=[11,10,22,13,16,7][i]
  c.drawImage(runes,n%6*runes.width/6,Math.floor(n/6)*runes.height/6,runes.width/6,runes.height/6,x-16,y-28,32,32)
  txt(labels[i],x,y+16,15,on?'#ffe48a':cream);c.restore()
  }
  army().forEach((k,i)=>drawDemon({...unit(k,i,1,1)},200+64*(i-(army().length-1)/2),360,.42))
- plate(200,615+pad,282,52,!run.ap)
+ plate(200,615+pad,282,52,run.explored)
  txt('结束一天'+(sunsetGold()?'　+'+sunsetGold()+' 金':'')+(deadline()===run.day?' · 迎战':' ›'),200,615+pad,18)
- txt(toast?.until>time?toast.text:!run.ap?'行动用尽 · 请结束一天':'每次行动消耗 1 点',110,694+pad,14)
+ txt(toast?.until>time?toast.text:run.explored?'今夜自动收矿':'每日一次 · 探索可获秘宝',110,694+pad,14)
  plate(311,694+pad,156,39,!run.used.length);txt('旅团 · 训练'+(!run.used.length?' ✦':' ✓'),311,694+pad,15)
 }
 function canAct(i){
- return run.ap>0&&[true,run.built<3&&run.coins>=8,true,army().length<4&&run.coins>=12,!run.raid,!run.altarUsed][i]
+ return [true,true,true,army().length<4&&run.coins>=12,!run.explored,!run.altarUsed][i]
 }
 function keepTap(p){
  if(p.y<52-pad)return compare()
- if(p.y<140-pad)return popup('入侵日历',waves.map((w,i)=>'<p>第 '+(4*i+4)+' 天 · '+waveTitle[i]+'<br>'+w.map(k=>jobs[k]).join('、')+'　'+[1,2,2,3][i]+' 行动 / 天</p>').join('')+'<p>盾卫护队，游侠狙击，祭司治疗，炎术师群攻，圣王强化全队。</p>'+button('知道了','shut()'),shut)
+ if(p.y<140-pad)return popup('入侵日历',waves.map((w,i)=>'<p>第 '+(4*i+4)+' 天 · '+waveTitle[i]+'<br>'+w.map(k=>jobs[k]).join('、')+'</p>').join('')+'<p>盾卫护队，游侠狙击，祭司治疗，炎术师群攻，圣王强化全队。</p>'+button('知道了','shut()'),shut)
  if(p.y>666+pad)return barracks()
  if(Math.abs(p.y-615-pad)<34){
- if(run.ap)return popup('结束第 '+run.day+' 天？',primary(deadline()===run.day?'迎战勇者':'结束一天','endDay()','将放弃剩余 '+run.ap+' 点行动')+button('继续安排','shut()'),shut)
+ if(!run.explored)return popup('今天还没探索',primary('出城探索','explore()','明天刷新，次数不累积')+button(deadline()===run.day?'跳过并迎战':'跳过并结束一天','endDay()')+button('继续安排','shut()'),shut)
  return endDay()
  }
  const i=facilities.findIndex((_,j)=>Math.abs(p.x-locationAt(j).x)<78&&Math.abs(p.y-locationAt(j).y)<44)
  if(i<0)return
- if(!run.ap)return say('行动用尽 · 请结束一天')
+ if(i===0)return mineInfo()
+ if(i===1)return journal()
  if(i===3)return hiring()
- const desc=['立即获得 '+yieldGold()+' 金。','花费 8 金，采矿收益 +4，每晚收入 +1。上限三级，跨波保留。','一次入场可反复升牌、融合魔物、买一件遗物。', '', '击败先锋，获得 2 金和一件遗物。本波敌人生命降低 30%。每波一次。','免费升牌、融合或领遗物，三选一。每波一次。']
- popup(['矿井','矿场 Lv.'+run.built,'黑市','','伏击先锋','炼金祭坛'][i],'<p>'+desc[i]+'</p>'+primary(canAct(i)?'行动 · 1 点':'暂不可用','keepAct('+i+')','',!canAct(i))+button('取消','shut()'),shut)
+ if(i===4)return explore()
+ if(i===5&&run.altarUsed)return say('每波只能使用一次')
+ keepAct(i)
 }
 function hiring(){
- popup('招募 · '+run.coins+' 金','<p>每位 12 金和 1 行动，最多四人。</p>'+[3,4,5].filter(k=>!run.hires.includes(k)).map(k=>button(aides[k],'keepAct(3,'+k+')',traits[k],!canAct(3))).join('')+button('取消','shut()'),shut)
+ popup('招募 · '+run.coins+' 金','<p>每位 12 金，最多四人。</p>'+[3,4,5].filter(k=>!run.hires.includes(k)).map(k=>button(aides[k],'keepAct(3,'+k+')',traits[k],!canAct(3))).join('')+button('取消','shut()'),shut)
 }
 function keepAct(i,k){
  if(!canAct(i)||run.visit)return
- shut();run.ap--;run.clock++;run.coins+=2*perk('mint')
- if(i===0)run.coins+=yieldGold()
- if(i===1){run.coins-=8;run.built++}
- if(i===3){run.coins-=12;run.hires.push(k)}
- if(i===5)run.altarUsed=true
- if([2,4,5].includes(i)){
- run.visit=({2:'market',4:'elite',5:'altar'})[i]
- run.traded=false;run.loot=random(['spring','scale','flame','curse']);persist();return enter()
+ shut()
+ if(i===3){
+ if(![3,4,5].includes(k)||run.hires.includes(k))return
+ run.coins-=12;run.hires.push(k);persist();chord([440,660]);say(aides[k]+' 入队');return
  }
- persist();chord([440,660]);say(i===0?'金币 +'+yieldGold():i===1?'矿场升至 '+run.built+' 级':aides[k]+' 入队')
+ if(i===5)run.altarUsed=true
+ if(i!==2&&i!==5)return
+ run.visit=i===2?'market':'altar';persist();enter()
 }
 function endDay(){
- if(run.visit)return
- shut();run.coins+=sunsetGold()
- if(run.day===deadline()){run.ap=0;run.visit='boss';persist();return enter()}
- run.day++;run.ap=capacity();mapHome();say('第 '+run.day+' 天 · 行动恢复')
+ if(run.visit||run.done)return
+ shut();const goldEarned=sunsetGold();run.coins+=goldEarned;run.clock++
+ if(run.day===deadline()){run.visit='boss';persist();return enter()}
+ run.day++;newMorning();mapHome();say('昨夜收入 +'+goldEarned+' 金')
 }
 function barracks(){
- popup('魔物旅团','<p>每波免费训练一名魔物，生命 +4，技能威力 +3。</p>'+army().map(k=>button(aides[k]+' Lv.'+(run.levels[k]+1)+(run.used.length?'':' · 训练'),'teach('+k+')',traits[k],!!run.used.length)).join('')+'<details><summary>查看遗物与升牌</summary>'+Object.keys(run.relics).map(k=>'<p>'+relics[k][0]+' ×'+perk(k)+' · '+relics[k][1]+'</p>').join('')+run.up.map((n,i)=>n?'<p>'+cardLine(i)+'</p>':'').join('')+'</details>'+button('继续经营','shut()')+button('重新开始魔王城','restart()'),shut)
+ popup('魔物旅团','<p>每波免费训练一名魔物，生命 +4，技能威力 +3。</p>'+army().map(k=>button(aides[k]+' Lv.'+(run.levels[k]+1)+(run.used.length?'':' · 训练'),'teach('+k+')',traits[k],!!run.used.length)).join('')+'<details><summary>查看遗物与升牌</summary>'+Object.keys(run.relics).map(k=>'<p>'+relics[k][0]+' ×'+perk(k)+' · '+(k==='mint'?'每晚多收 2 金':relics[k][1])+'</p>').join('')+run.up.map((n,i)=>n?'<p>'+cardLine(i)+'</p>':'').join('')+'</details>'+button('继续经营','shut()')+button('重新开始魔王城','restart()'),shut)
 }
 function teach(k){if(run.used.length)return;run.levels[k]++;run.used.push(k);mapHome();say(aides[k]+' 升级！')}
 let foes=[],mark=0,moveFrom=null,pending=null,flashAt=-1
@@ -90,22 +87,26 @@ function startGroup(){
  team=army().map((k,i)=>{
  const n=run.levels[k],life=[38,24,62,26,42,30][k]+4*n+6*perk('well')
  const u=unit(k,i,life,life)
- return {...u,x:col(i),strength:n*3+3*perk('fang'),shield:6*perk('wall')+(run.help||0)}
+ return {...u,x:col(i),strength:n*3+3*perk('fang')+4*wildPower('echo'),shield:6*perk('wall')+(run.help||0)}
  })
- foes=(run.visit==='boss'?waves[run.ch]:[[0],[1,0],[2,1],[3,0,1]][run.ch]).map((kind,i)=>{
- const life=Math.round([1,.72,.68,.8,1.4][kind]*[78,116,168,224][run.ch]*(run.raid?.7:1)*(run.visit==='boss'?1:.68))
- return {kind,i,life,max:life,weak:0,open:perk('curse')?2:0,seal:0,poison:0,boost:0,shield:0}
+ foes=(run.visit==='boss'?waves[run.ch]:patrol()).map((kind,i)=>{
+ const life=Math.round([1,.72,.68,.8,1.4][kind]*[78,116,168,224][run.ch]*(run.raid&&run.visit==='boss' ? .7 : 1)*(run.visit==='boss'?1:.68))
+ return {kind,i,life,max:life,weak:0,open:perk('curse')?2:0,seal:0,poison:2*wildPower('venom'),boost:0,shield:0}
  })
  groupDeal()
 }
 function groupDeal(){
- for(const u of team)if(u.kind===3)u.shield+=4
+ for(const u of team){
+ u.shield+=(u.kind===3?4:0)+3*wildPower('banner')
+ u.life=Math.min(u.max,u.life+3*wildPower('marrow'))
+ }
  deal();intent=null;acted=false;chosen=-1;moveFrom=null
 }
 function skillPlan(e){
  const r=(turn-1)%4,k=e.kind
  const type=[['strike','guard','strike','idle'],['snipe','snipe','idle','snipe'],['hex','heal','heal','idle'],['sweep','idle','sweep','hex'],['buff','strike','sweep','strike']][k][r]
- const slot=(turn-1+e.i)%4
+ const slots=team.map(u=>u.slot).sort((a,b)=>a-b)
+ const slot=slots[(turn-1+e.i)%slots.length]??0
  const n=({strike:12,snipe:11,sweep:6,guard:8,heal:12,buff:5,hex:4,idle:0})[type]
  const hit=['strike','snipe','sweep'].includes(type)
  const value=hit?Math.max(0,n+2*run.ch+Math.floor(turn/5)+(e.boost?5:0)-(e.weak?7+4*run.up[7]:0)):n
@@ -125,6 +126,7 @@ function playOn(a,f,id,s,target){
  }
  const state={party:a,enemy:e,health:e.life+e.shield}
  applyEffect(state,id,s)
+ if((id===0||id===2)&&(e.open||e.weak||e.seal||e.poison||e.frozen))state.health-=mult(e,10*wildPower('ember'))
  injure(e,e.life+e.shield-state.health)
 }
 function predict(a,f){
@@ -136,7 +138,7 @@ function predict(a,f){
  if(!u.life||type!=='sweep'&&u.slot!==slot)continue
  const n=Math.max(0,value+(u.curse?4:0)-u.armor-(u.kind===0?4:0))
  u.life=Math.max(0,u.life-Math.max(0,n-u.shield));u.shield=Math.max(0,u.shield-n)
- if(u.life)injure(e,mult(e,u.thorns+u.riposte+5*perk('scale')+(u.kind===2?12:0)))
+ if(u.life)injure(e,mult(e,u.thorns+u.riposte+4*wildPower('mirror')+5*perk('scale')+(u.kind===2?12:0)))
  }
  }else if(type==='hex'){for(const u of a)u.curse=3}
  else if(!e.seal)for(const m of f.filter(m=>m.life)){
@@ -187,16 +189,12 @@ function groupTap(p){
  return
  }
  if(p.y>=252&&p.y<435){
- if(moveFrom!=null){
- const a=team.find(t=>t.slot===moveFrom)
- if(u){u.slot=moveFrom;u.x=col(moveFrom)}
- a.slot=s;a.x=col(s);moveFrom=null;chord([440,550]);return
- }
+ if(moveFrom!=null)return intercept(team.find(t=>t.slot===moveFrom),u)
  if(!u)return
  if(chosen>=0&&spells[chosen][1])return castGroup(chosen,s)
  chosen=-1
  const target=[0,4].includes(u.kind)?'全队指挥每轮一次':'目标 · '+jobs[foes[mark].kind]
- popup(aides[u.kind]+' · '+(s+1)+' 号位','<p>'+traits[u.kind]+'</p><p>威力加成 +'+(u.strength+u.plus)+'　倍率 ×'+(1+u.double)+'　'+ownStatus(u)+'</p>'+primary(acted?'本轮已指挥':'发动 '+powers[u.kind],'shut();castGroup(12,'+s+')',target,acted)+button('换位','shut();moveFrom='+s,'再点击任一阵位')+button('取消','shut()'),shut)
+ popup(aides[u.kind]+' · '+(s+1)+' 号位','<p>'+traits[u.kind]+'</p><p>威力加成 +'+(u.strength+u.plus)+'　倍率 ×'+(1+u.double)+'　'+ownStatus(u)+'</p>'+primary(acted?'本轮已指挥':'发动 '+powers[u.kind],'shut();castGroup(12,'+s+')',target,acted)+swapSkill(u)+button('取消','shut()'),shut)
  return
  }
  moveFrom=null
@@ -223,17 +221,13 @@ function groupScene(){
  const allies=team.map(u=>({...u})),enemies=foes.map(e=>({...e}))
  const hover=grab?.drag?Math.floor(grab.x/100):-1
  if(hover>=0&&hover<4){
- if(grab.type==='reorder'&&grab.y>=252&&grab.y<435){
- const a=allies.find(u=>u.slot===grab.slot),b=allies.find(u=>u.slot===hover)
- if(b)b.slot=grab.slot
- a.slot=hover
- }else if(chosen>=0&&energy){
+ if(chosen>=0&&energy){
  if(spells[chosen][1]&&grab.y>=252&&grab.y<435&&allies.some(u=>u.slot===hover))playOn(allies,enemies,chosen,hover,mark)
  if(!spells[chosen][1]&&grab.y<252&&grab.y>55-pad&&enemies[hover]?.life)playOn(allies,enemies,chosen,0,hover)
  }
  }
  const f=pending||predict(allies,enemies)
- txt((run.visit==='boss'?waveTitle[run.ch]:'伏击先锋')+' · 第 '+turn+' 轮',200,27-pad*.84,17)
+ txt((run.visit==='boss'?waveTitle[run.ch]:'荒野遭遇')+' · 第 '+turn+' 轮',200,27-pad*.84,17)
  const y=150-pad*.46
  for(const e of foes){
  if(!e.life)continue
@@ -250,19 +244,18 @@ function groupScene(){
  }
  for(let s=0;s<4;s++){
  const x=col(s),u=team.find(t=>t.slot===s)
- if(!u){plate(x,348,77,52,moveFrom!==null);txt((s+1)+' 空位',x,348,14);continue}
+ if(!u){plate(x,348,77,52,false);txt((s+1)+' 空位',x,348,14);continue}
  const after=f.a.find(t=>t.kind===u.kind)
  const loss=u.life-(after?.life??u.life)
  txt((s+1)+' · '+aides[u.kind],x,275,14)
  meter(x,289,82,u.life,u.max,Math.max(0,loss))
- if(grab?.type==='reorder'&&grab.drag&&grab.slot===s)drawDemon(u,grab.x,grab.y,.7)
- else drawDemon(u,x,354,.66)
+ drawDemon(u,x,354,.66)
  txt((u.shield?'盾'+u.shield+' ':'')+(loss>0?'−'+loss:loss<0?'+'+(-loss):''),x,318,14,loss>0?'#ffada0':ice)
  txt(powers[u.kind]+(acted?'':' ✦'),x,405,13,acted?'#cebaba':ice)
  if(mode==='volley'&&loss>0)halo(x,350,54*sin(elapsed*5),'#ff5a4bbb')
  }
  if(time-flashAt<.3)halo(col(mark),y,55,'#ffe9a066')
- const tip=moveFrom!=null?'点击目标阵位交换 · 可选空位':chosen>=0?cardLine(chosen)+(spells[chosen][1]?' · 点友方':' · 点敌方'):toast?.until>time?toast.text:'点敌人集火 · 点魔物放技能或换位'
+ const tip=moveFrom!=null?'点另一名队友互换 · 消耗本轮指挥':chosen>=0?cardLine(chosen)+(spells[chosen][1]?' · 点友方':' · 点敌方'):toast?.until>time?toast.text:'点敌人集火 · 点魔物发动技能'
  txt(tip,200,440+pad*.13,14)
  handDraw()
  if(['win','loss'].includes(mode)){
@@ -271,10 +264,10 @@ function groupScene(){
 }
 function squadDown(e,p){
  const id=hand.find(i=>Math.abs(p.x-cardPos(i).x)<47&&Math.abs(p.y-cardPos(i).y)<81)
- const slot=Math.floor(p.x/100)
- if(id===undefined&&!(p.y>255&&p.y<432&&moveFrom==null&&chosen<0&&team.some(u=>u.slot===slot)))return groupTap(p)
+ if(id===undefined)return groupTap(p)
+ moveFrom=null
  if(id!==undefined&&!energy)return say('法力耗尽')
- grab={...p,start:p,type:id===undefined?'reorder':'card',id,slot,old:chosen,pointer:e.pointerId,drag:false,tilt:0}
+ grab={...p,start:p,type:'card',id,old:chosen,pointer:e.pointerId,drag:false,tilt:0}
  if(id!==undefined)chosen=id
  cv.setPointerCapture(e.pointerId)
 }
@@ -282,9 +275,7 @@ function squadUp(g,p){
  const s=Math.floor(p.x/100)
  if(!g.drag){chosen=g.old;return groupTap(g.start)}
  if(s<0||s>=4)return
- if(g.type==='reorder'){
- if(p.y>=252&&p.y<435){moveFrom=g.slot;groupTap(p)}
- }else if(spells[g.id][1]?p.y>=252&&p.y<435:p.y<252&&p.y>55-pad)groupTap(p)
+ if(spells[g.id][1]?p.y>=252&&p.y<435:p.y<252&&p.y>55-pad)groupTap(p)
 }
 function badge(k,x,y){
  c.save();c.translate(x,y)

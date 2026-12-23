@@ -1,5 +1,5 @@
 const names=['魔王远征','魔王城经营','深渊探索']
-const rulesText=['沿金线选路 · 分岔后无法回头','行动经营 · 四波勇者入侵','探开迷雾 · 在围攻前搜刮宝物']
+const rulesText=['沿金线选路 · 分岔后无法回头','每日探索 · 四波勇者入侵','探开迷雾 · 在围攻前搜刮宝物']
 const facilities=['mine','build','market','altar','fight','elite']
 Object.assign(titles,{mine:'金矿',build:'扩建矿场',fight:'守卫',cache:'宝箱',portal:'暗门',empty:'足迹',nest:'龙巢'})
 Object.assign(tiles,{mine:11,build:22,cache:10,portal:16,empty:1,nest:13})
@@ -19,6 +19,7 @@ function compare(){
 function selectGame(v){
  if(files[v])run=files[v];else fresh(v)
  if(v===1&&!run.day){const raid=run.raid;initKeep();run.raid=raid}
+ if(v===1&&!run.charms){run.charms=[];delete run.ap;run.explored=false;run.trail=null;run.front=0}
  walking=null;mapHome()
  if(run.done)return ending()
  if(run.choice)return lootRoom()
