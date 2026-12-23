@@ -77,7 +77,7 @@ function enter(){
  if(['event','altar','vault'].includes(run.visit))return eventRoom()
  reset()
 }
-function bounty(type){return type==='boss'?12:type==='elite'?11:6}
+function bounty(type){if(run.view===1)return type==="boss"?5:2;return type==='boss'?12:type==='elite'?11:6}
 
 function fieldName(k){return ['陪练','龙血淬体','吞噬'][k]}
 function camp(){
@@ -105,7 +105,7 @@ function services(price){
 }
 function shop(){
  const k=available(run.loot)?run.loot:'fang'
- popup('黑市 · '+run.coins+' 金',services(9)+(run.traded?'':prize(k,"buy('"+k+"')",7))+button('离开黑市','leave()'))
+ popup('黑市 · '+run.coins+' 金',services(9)+(run.view===1?button("雇佣教官 · 提升魔物等级","tutors()"):"")+(run.traded?'':prize(k,"buy('"+k+"')",7))+button('离开黑市','leave()'))
 }
 function buy(k){
  if(run.visit!=='market'||run.coins<7||run.traded)return
@@ -126,6 +126,7 @@ function upgrade(i){
 }
 function afterService(){if(run.visit==='market')shop();else mapHome()}
 function ritual(){
+ if(run.view===1)return popup('融合 · 冥龙','<p>魔胶怪和赤焰龙合体，继承训练并升一级。反击 12，吐息时获得 6 盾。释放一个招募位，战斗中仍能换位。</p>'+primary('确认融合','mergePets(0)')+button('取消','enter()'),enter)
  popup('融合 · 冥龙','<p>两只魔物合为一体，本局无法拆分。继承双方训练并额外升一级。</p><p>吐息基础伤害 18，获得 6 盾。挨打存活反击 12。固定站位，另一格的单体攻击会落空。</p>'+primary('融合到左位','mergePets(0)')+primary('融合到右位','mergePets(1)')+button('取消','enter()'),enter)
 }
 function mergePets(i){

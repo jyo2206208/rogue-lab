@@ -19,6 +19,7 @@ function resize(){
 window.addEventListener('resize',resize)
 resize()
 function reset(){
+ if(groupFight())return startGroup()
  maxHP=foeHP()
  team=run.fused?[unit(2,run.side,58,58)]:[unit(0,0,38,38),unit(1,1,15,20)]
  for(const u of team){
@@ -197,7 +198,7 @@ function handDraw(){
    const t=ease(elapsed/.32),from=handBefore[id]
    x=mix(from.x,x,t);y=mix(from.y,y,t);a=mix(from.a,a,t)
   }else if(drag){
-   const dest=intentTarget()
+   const dest=groupFight()?null:intentTarget()
    x=dest?mix(grab.x,dest==='boss'?222:dest.x,.32):grab.x
    y=grab.y+68;k=dest?.53:.79;a=dest?0:grab.tilt
   }else if(returning?.id===id&&time-returning.t<.32){

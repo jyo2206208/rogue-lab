@@ -86,6 +86,7 @@ function drawTeam(state,forecast){
  }
 }
 function scene(){
+ if(groupFight())return groupScene()
  world()
  if(mode==="fusion"){drawTeam();txt("冥龙觉醒",200,208,26,gold);return}
  const dest=intentTarget(),state=snapshot()
@@ -188,6 +189,7 @@ function finish(win){
 }
 function tick(dt){
  elapsed+=dt
+ if(mode==='volley')return groupTick()
  if(mode==='deal'&&elapsed>.58)phase('idle')
  else if(mode==='spell'){
   if(!hitDone&&elapsed>=.4){hitDone=true;impact()}

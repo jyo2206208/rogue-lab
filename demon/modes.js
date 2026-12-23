@@ -1,5 +1,5 @@
 const names=['魔王远征','魔王城经营','深渊探索']
-const rulesText=['沿金线选路 · 分岔后无法回头','自由安排六天 · 抵御勇者入侵','探开迷雾 · 在围攻前搜刮宝物']
+const rulesText=['沿金线选路 · 分岔后无法回头','行动经营 · 四波勇者入侵','探开迷雾 · 在围攻前搜刮宝物']
 const facilities=['mine','build','market','altar','fight','elite']
 Object.assign(titles,{mine:'金矿',build:'扩建矿场',fight:'守卫',cache:'宝箱',portal:'暗门',empty:'足迹',nest:'龙巢'})
 Object.assign(tiles,{mine:11,build:22,cache:10,portal:16,empty:1,nest:13})
@@ -18,6 +18,7 @@ function compare(){
 }
 function selectGame(v){
  if(files[v])run=files[v];else fresh(v)
+ if(v===1&&!run.day){const raid=run.raid;initKeep();run.raid=raid}
  walking=null;mapHome()
  if(run.done)return ending()
  if(run.choice)return lootRoom()
@@ -29,7 +30,7 @@ function initMap(){
  return
  }
  run.pos=12;run.left=run.view===1?6:9;run.altarUsed=false;run.raid=0;run.built??=0
- if(run.view===1)return
+ if(run.view===1)return initKeep()
  const bag=['mine','fight','fight','fight','fight','elite','elite','cache','cache','cache','portal','portal','nest','market','market','altar','altar','event','event','event','mine','fight','elite','market']
  run.grid=Array.from({length:25},(_,i)=>i===12?'empty':bag.splice(Math.floor(Math.random()*bag.length),1)[0])
  const exit=random([0,4,20,24])
@@ -88,6 +89,7 @@ function mapFrame(){
  const im=artMaps[run.view]
  if(im.naturalWidth)c.drawImage(im,0,52-pad,400,616+2*pad)
  rect(0,52-pad,400,616+2*pad,run.view===2?'#0b041b80':'#0b041b44')
+ if(run.view===1)return keepFrame()
  if(!box.open&&mode==='map'&&run.view&&run.left===0&&!run.visit&&!run.done)return siege()
  const d=run.path.length
  if(!run.view){
@@ -121,6 +123,7 @@ function mapFrame(){
  if(walking&&f===1)arrive()
 }
 function mapTap(p){
+ if(run.view===1)return keepTap(p)
  if(p.y<52-pad)return compare()
  if(p.y>668+pad)return camp()
  if(run.view&&Math.abs(p.y-623-pad)<25)return siege()

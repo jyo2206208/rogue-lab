@@ -28,6 +28,7 @@ cv.onpointerdown=e=>{
 
  if(mode==='detail')return detailTap(p)
  if(mode!=='idle')return
+ if(groupFight())return squadDown(e,p)
  const u=ally(p)
  if(chosen!==-1){
   if(spells[chosen][1]&&u)return use(chosen,u)
@@ -57,6 +58,7 @@ function move(e){
  const p=point(e)
  if(distance(grab.start,p)>8)grab.drag=true
  grab.tilt=.66*grab.tilt+.34*Math.max(-.25,Math.min(.25,(p.x-grab.x)*.03))
+ if(groupFight()){Object.assign(grab,p);return}
  const was=grab.type==='card'?intentTarget():overOther()
  Object.assign(grab,p)
  const now=grab.type==='card'?intentTarget():overOther()
@@ -67,6 +69,7 @@ cv.onpointerup=e=>{
  if(!grab||grab.pointer!==e.pointerId)return
  move(e)
  const g=grab
+ if(groupFight()){grab=null;return squadUp(g,point(e))}
  if(g.type==='card'){
   if(g.drag){
    const target=intentTarget()
